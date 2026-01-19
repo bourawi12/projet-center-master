@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <style>
+        :root {
+            --ink: #1f2421;
+            --muted: #5a6b63;
+            --accent: #2f6b4f;
+            --accent-dark: #245640;
+            --paper: #f5f3ec;
+            --card: #ffffff;
+            --ring: rgba(47, 107, 79, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Georgia", "Times New Roman", serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 10% 20%, rgba(47, 107, 79, 0.12), transparent 40%),
+                radial-gradient(circle at 90% 10%, rgba(38, 75, 58, 0.18), transparent 45%),
+                linear-gradient(135deg, #f3efe5 0%, #e2ece4 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 16px;
+        }
+
+        .login-shell {
+            width: min(420px, 100%);
+            background: var(--card);
+            border-radius: 18px;
+            box-shadow: 0 20px 45px rgba(31, 36, 33, 0.18);
+            padding: 32px 28px 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-shell::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(47, 107, 79, 0.1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .login-header {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 24px;
+        }
+
+        .login-header h2 {
+            margin: 0 0 8px;
+            font-size: 28px;
+            letter-spacing: 0.5px;
+        }
+
+        .login-header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        form {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            gap: 14px;
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+        }
+
+        .field input {
+            font-family: "Georgia", "Times New Roman", serif;
+            font-size: 16px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(31, 36, 33, 0.15);
+            background: var(--paper);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .field input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--ring);
+            background: #fffdf7;
+        }
+
+        .actions {
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        button {
+            flex: 1;
+            border: none;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #fff;
+            padding: 12px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        button:hover {
+            background: var(--accent-dark);
+            transform: translateY(-1px);
+        }
+
+        #message {
+            min-height: 18px;
+            margin: 8px 0 0;
+            color: #a83232;
+            font-size: 14px;
+        }
+
+        .login-footer {
+            margin-top: 18px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 480px) {
+            .login-shell {
+                padding: 28px 22px 24px;
+            }
+
+            .login-header h2 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-shell">
+    <div class="login-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to continue to your workspace.</p>
+    </div>
+
+    <form id="loginForm">
+        <label class="field">
+            Username
+            <input type="text" name="username" placeholder="Enter your username" required />
+        </label>
+        <label class="field">
+            Password
+            <input type="password" name="password" placeholder="Enter your password" required />
+        </label>
+        <div class="actions">
+            <button type="submit">Login</button>
+        </div>
+    </form>
+
+    <p id="message"></p>
+    <div class="login-footer">Need access? Contact your administrator.</div>
+</div>
+
+<script>
+// Find elements AFTER they are defined in the HTML body
+const form = document.getElementById('loginForm');
+const message = document.getElementById('message');
+
+// Ensure 'form' is not null (redundant check, but good practice)
+if (form) {
+    form.addEventListener('submit', async (e) => {
+        // Must be the first thing to stop default form submission/page reload
+        e.preventDefault(); 
+
+        const formData = new FormData(form);
+        const payload = {
+            username: formData.get('username'),
+            password: formData.get('password')
+        };
+
+        try {
+            const response = await fetch('/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload),
+                // credentials: 'include' is important to ensure the browser sends
+                // the login request with any existing cookies and receives the new cookie.
+                credentials: 'include' 
+            });
+
+            if (response.ok) {
+                // SUCCESS: The server has set the HTTP-only 'JWT' cookie.
+                // We no longer expect a JSON body, resolving the 'Unexpected end of JSON input' error.
+                window.location.href = '/welcome.html';
+            }
+            else {
+                // Handle 401 Unauthorized or other errors
+                const text = await response.text();
+                message.textContent = text || 'Login failed';
+            }
+
+        } catch (err) {
+            message.textContent = 'Network error';
+            console.error(err);
+        }
+    });
+}
+</script>
+
+</body>
+</html>
